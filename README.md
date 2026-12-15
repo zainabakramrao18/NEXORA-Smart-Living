@@ -56,6 +56,18 @@ Presence AI uses UCI's original training file and reports the fitted five-featur
 
 The face lab uses local Tiny Face Detector inference with user-selected images, genuine candidate detections, adjustable size and thresholds, and cross-window IoU suppression. Its Python lesson shows a separate OpenCV cascade implementation. User images are never transmitted or retained by the app.
 
+## Verification and rubric evidence
+
+Competition site: [NEXORA Smart Living](https://nexora-smart-living.vercel.app/). Entry point for judges: [Judge Mode](https://nexora-smart-living.vercel.app/#/judge).
+
+- The production build completed, and 13 numerical tests passed. Chromium smoke checks exercised 31 primary routes, all 19 topic pages, and six 3D mathematical views.
+- Browser flows passed for shared appliance state, room design saving, store checkout, dataset preprocessing and PCA, all three Arena experiments, trained EnergyBrain model selection, quiz feedback, mobile navigation, and the interactive WebGL fallback.
+- Vision AI detected one actual face in the bundled NASA example and displayed the real result. Actual performance on other images varies.
+- Gallery links show 13 interactive 2D views, six interactive mathematical 3D views, and ten substantive algorithm animations. The Simulation Laboratory provides 12 computational exercises, including Vision AI and EnergyBrain. The What-if Playground exposes 14 numerical comparison scenarios and links to a fifteenth live image-threshold comparison.
+- Research pages expose six working digital artifacts, three documented real datasets, three model comparison experiments, 40 questions and 19 runnable Python examples.
+
+The original design uses procedural furniture. The room comparison slider interpolates material colors. View the original and current geometry via reset or saved designs when changing layout and accessories. The numerical 3D charts use perspective projection with axis labels and do not depend on WebGL.
+
 ## Data and mathematical references
 
 All three UCI datasets are released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Browser CSVs are systematically sampled from the original archives. EnergyBrain fits and evaluates using the full eligible dataset.

@@ -43,7 +43,7 @@ try {
   await go('studio');
   await page.getByLabel('Interior style').selectOption('Modern Pakistani');
   await page.getByRole('button',{name:'Save design'}).click();
-  assert.match(await page.getByRole('status').textContent(),/saved locally/);
+  assert.match(await page.getByText('Living room saved locally.',{exact:true}).textContent(),/saved locally/);
   await go('store');
   await page.getByRole('button',{name:'Add NEXORA Climate to cart'}).click();
   await go('cart');
