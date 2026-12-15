@@ -16,12 +16,41 @@ export const devicesSeed=[
  ['lock','Smart door lock','Entrance',3,'lock',true,100,24],
  ['camera','Security camera','Outdoor area',8,'camera',true,100,24],
  ['solar','Solar array','Solar rooftop',0,'solar',true,100,0],
- ['battery','Battery backup','Solar rooftop',0,'battery',true,100,0]
+ ['battery','Battery backup','Solar rooftop',0,'battery',true,100,0],
+ ['blinds','Bedroom blinds','Master bedroom',11,'curtain',false,100,.1],
+ ['bed-ac','Bedroom climate','Master bedroom',900,'ac',false,25,2],
+ ['garden-light','Garden lighting','Outdoor area',34,'light',false,68,4],
+ ['irrigation','Garden irrigation','Outdoor area',56,'irrigation',false,100,.2],
+ ['washer','Washing machine','Garage',530,'washer',false,100,.75],
+ ['fridge-door','Refrigerator door','Kitchen',0,'door',false,100,0],
+ ['cabinet','Island cabinet','Kitchen',0,'door',false,100,0],
+ ['mirror','Smart mirror','Bathroom',12,'light',false,78,1],
+ ['office-light','Desk lighting','Home office',22,'light',false,75,5],
+ ['office-display','Workstation displays','Home office',85,'tv',false,100,5],
+ ['office-ac','Office climate','Home office',900,'ac',false,25,2]
 ].map(([id,name,room,watts,kind,on,level,hours])=>({id,name,room,watts,kind,on,level,hours,start:'18:00',end:'22:00',scheduled:false}));
-export const modes=['Home','Away','Sleep','Energy saving'];
-const keep={Home:['ac','lume','fan','kitchen','purifier','fridge','lock','camera','solar','battery'],Away:['fridge','lock','camera','solar','battery'],Sleep:['fan','master','fridge','lock','camera','solar','battery'],'Energy saving':['ac','fan','fridge','lock','camera','solar','battery']};
+const essentials=['fridge','lock','camera','solar','battery'];
+const presets={
+  Home:{on:['ac','lume','fan','kitchen','purifier']},
+  Morning:{on:['curtains','blinds','ac','fan','kitchen','purifier','irrigation'],climate:25,light:74,night:false},
+  Night:{on:['garden-light','lume','master','fan','mirror'],climate:25,light:45,night:true},
+  Movie:{on:['ac','lume','tv'],climate:24,light:18,night:true},
+  Sleep:{on:['fan','master','bed-ac','garden-light'],climate:26,light:25,night:true},
+  Away:{on:[],climate:28},
+  'Energy saving':{on:['ac','fan','lume'],climate:27,light:36},
+  Productivity:{on:['office-light','office-display','office-ac','purifier','plug'],climate:24,light:85,night:false}
+};
+export const modes=Object.keys(presets);
+export const modeNight=mode=>presets[mode]?.night;
 export function modeDevices(devices,mode){
-  return devices.map(d=>({...d,on:keep[mode].includes(d.id),level:d.kind==='ac'?(mode==='Energy saving'?27:24):d.kind==='light'?(mode==='Sleep'?25:mode==='Energy saving'?40:68):d.level}));
+  const preset=presets[mode];
+  if(!preset)return devices;
+  const enabled=new Set([...essentials,...preset.on]);
+  return devices.map(d=>({...d,on:enabled.has(d.id),level:d.kind==='ac'?(preset.climate??24):d.kind==='light'?(preset.light??68):d.level}));
+}
+export function migrateDevices(stored){
+  const byId=new Map((Array.isArray(stored)?stored:[]).map(d=>[d.id,d]));
+  return devicesSeed.map(d=>({...d,...byId.get(d.id)}));
 }
 export const devicePower=d=>{
   if(!d.on)return 0;

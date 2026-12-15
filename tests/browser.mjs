@@ -6,6 +6,7 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
 const page=await browser.newPage({viewport:{width:1440,height:950},reducedMotion:'reduce'});
 const errors=[];
 page.on('pageerror',e=>errors.push(e.message));
+page.on('console',message=>{if(message.text().includes('THREE.WebGLProgram: Shader Error')||message.text().includes('Villa renderer:'))errors.push(message.text());});
 async function go(route,title){
   await page.goto(base+'#/'+route);
   const h=page.getByRole('heading',{level:1});
@@ -16,7 +17,7 @@ async function go(route,title){
 const rendered=async (selector)=>page.locator(selector).first().waitFor({timeout:20000});
 try {
   await go('');
-  await rendered('.hero-visual canvas');
+  await rendered('.residence-hero-image img');
   await page.screenshot({path:'/tmp/nexora-desktop.png'});
   const routes=['habitat','studio','stylist','command','energy','multan','store','cart','academy','supervised','unsupervised','data','datasets','gallery','animations','simulations','what-if','arena','artifacts','applications','python','assessment','energybrain','presence','vision','xray','judge','student','about','references','declaration'];
   for(const route of routes)await go(route);
@@ -38,14 +39,34 @@ try {
   await ac.click();
   assert.notEqual(await ac.getAttribute('aria-checked'),previous);
   await go('habitat');
-  await page.getByRole('button',{name:'Living room',exact:true}).click();
+  await page.getByLabel('Villa rooms').getByRole('button',{name:'Living room',exact:true}).click();
+  await page.locator('.villa-viewer canvas').waitFor();
+  assert.equal(await page.locator('.villa-static').count(),0);
   assert.notEqual(await ac.getAttribute('aria-checked'),previous);
+  await page.getByRole('button',{name:'Exploded',exact:true}).click();
+  assert.equal(await page.getByRole('button',{name:'Exploded',exact:true}).getAttribute('aria-pressed'),'true');
+  await page.getByRole('button',{name:'Walkthrough',exact:true}).click();
+  await page.getByRole('button',{name:'Move forward',exact:true}).click();
+  await page.getByRole('button',{name:'Movie',exact:true}).click();
+  assert.equal(await page.getByRole('switch',{name:'Television',exact:true}).getAttribute('aria-checked'),'true');
+  await page.getByRole('button',{name:'Energy saving',exact:true}).click();
+  assert.equal(await page.getByRole('switch',{name:'Television',exact:true}).getAttribute('aria-checked'),'false');
   await go('studio');
-  await page.getByLabel('Interior style').selectOption('Modern Pakistani');
+  await page.getByLabel('Interior style').selectOption('Contemporary Pakistani');
+  await page.getByRole('button',{name:'Undo',exact:true}).click();
+  assert.equal(await page.getByLabel('Interior style').inputValue(),'Organic Modern');
+  await page.getByRole('button',{name:'Redo',exact:true}).click();
+  assert.equal(await page.getByLabel('Interior style').inputValue(),'Contemporary Pakistani');
   await page.getByRole('button',{name:'Save design'}).click();
   assert.match(await page.getByText('Living room saved locally.',{exact:true}).textContent(),/saved locally/);
-  await go('store');
-  await page.getByRole('button',{name:'Add NEXORA Climate to cart'}).click();
+  await go('stylist');
+  await page.getByLabel('Your design brief').fill('Design my living room in warm beige and walnut with a budget of PKR 300,000 and energy-efficient lighting.');
+  await page.getByRole('button',{name:'Interpret brief'}).click();
+  assert.equal(await page.getByLabel('Budget (PKR)').inputValue(),'300000');
+  await page.getByRole('link',{name:'Apply to the 3D studio'}).click();
+  await page.getByRole('heading',{name:'Make the room yours'}).waitFor();
+  await go('store/climate');
+  await page.getByRole('button',{name:'Add to cart',exact:true}).click();
   await go('cart');
   await page.getByRole('button',{name:'Complete demonstration checkout'}).click();
   await page.getByText('Demonstration order complete').waitFor();
@@ -88,6 +109,7 @@ try {
   await f.goto(base+'#/habitat');
   await f.locator('.house-fallback').getByRole('button',{name:/Bathroom/}).click();
   await f.getByRole('heading',{name:'Bathroom',exact:true}).waitFor();
+  await f.getByRole('img',{name:'Architectural concept rendering',exact:true}).waitFor();
   await fallback.close();
   assert.deepEqual(errors,[]);
   console.log('Verified',routes.length,'primary routes,',topics.length,'course topics, 6 mathematical 3D views and',faces,'genuine face detection(s).');

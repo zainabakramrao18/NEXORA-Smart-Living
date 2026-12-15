@@ -10,15 +10,18 @@ import '@fontsource/space-grotesk/500.css';
 import '@fontsource/space-grotesk/600.css';
 import '@fontsource/space-grotesk/700.css';
 import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/cormorant-garamond/500.css';
+import '@fontsource/cormorant-garamond/500-italic.css';
 import 'katex/dist/katex.min.css';
 import './style.css';
+import './villa.css';
 import {Card,Head,Metrics,Table,Tile,link,pretty,useStored} from './ui.jsx';
 import {Academy,Applications,Artifacts,Collection,Lesson,PythonLab,Quiz} from './Academic.jsx';
 import {Arena,EnergyBrain,Presence,WhatIf} from './Applied.jsx';
 import {DataLab,Datasets} from './Data.jsx';
-import {Habitat,Command,Energy,Multan,Stylist,Studio,Store,Cart,products,useHome} from './Living.jsx';
+import {Habitat,Command,Energy,Multan,Stylist,Studio,Store,Cart,ProductDetails,useHome} from './Living.jsx';
 import {totalPower} from './home-state.js';
-const HouseScene=lazy(()=>import('./Scene.jsx').then(m=>({default:m.HouseScene})));
+import {roomImage, rooms, spaces} from './villa-design.js';
 const Face=lazy(()=>import('./Face.jsx'));
 export const GITHUB='https://github.com/zainabakramrao18/NEXORA-Smart-Living';
 
@@ -52,33 +55,45 @@ function Sidebar({route}){
 function Footer(){return <footer className="footer"><div className="wrap footer-grid"><div><Brand/><p>Intelligence Begins at Home.</p><p>Multan, Pakistan · MATH 461</p></div><div><h2>Explore</h2><a href={link('habitat')}>Habitat</a><a href={link('academy')}>ML Academy</a><a href={link('energybrain')}>EnergyBrain</a></div><div><h2>Project</h2>{menu.Information.map(([id,label])=><a key={id} href={href(id)}>{label}</a>)}</div><div><h2>Student</h2><p>Zainab Akram<br/>BS Mathematics · Semester VII<br/>CASPAM, Bahauddin Zakariya University</p></div></div><div className="wrap footer-note">NEXORA Smart Living · University competition demonstration</div></footer>;}
 
 function HomePage({home}){
-  const [progress,setProgress]=useState(0),[view,setView]=useState(false);
-  useEffect(()=>{
-    const el=document.getElementById('experience'), tick=()=>{const box=el?.getBoundingClientRect();if(box)setProgress(Math.max(0,Math.min(1,-box.top/(box.height*.56))));};
-    window.addEventListener('scroll',tick,{passive:true});tick();return()=>window.removeEventListener('scroll',tick);
-  },[]);
   const active=home.devices.filter(d=>d.on).length;
+  const enter=(route,room)=>({href:link(route),onClick:()=>home.setRoom(room)});
   return <>
-  <section className="hero" id="experience"><div className="wrap hero-grid"><div className="hero-intro"><span className="eyebrow hero-kicker"><i/> MULTAN, PAKISTAN · SMART HOME LAB</span><h1>Intelligence<br/>begins at <em>home.</em></h1><p>Step inside an intelligent home. Style its rooms, control its virtual devices and explore the machine learning behind every decision.</p>
-  <div className="actions hero-actions"><a className="button primary" href={link('habitat')} onClick={()=>home.setRoom('Entrance')}>Enter the Habitat <ArrowRight size={18}/></a><a className="button outline" href={link('academy')}>Explore ML Academy <ArrowUpRight size={16}/></a></div>
-  <div className="hero-data"><span><i/>{active} virtual devices active</span><span><Zap size={15}/>{pretty(totalPower(home.devices)/1000,2)} kW estimated load</span></div></div>
-  <div className="hero-visual"><div className={'hero-model '+(view?'cutaway':'')}><div className="scene-label"><Box size={16}/><span>THE NEXORA RESIDENCE</span></div>
-  <Suspense fallback={<div className="hero-poster"/>}><HouseScene hero progress={view?1:progress} night={home.night} styles={home.styles} devices={home.devices} onRoom={r=>{home.setRoom(r);location.hash=link('habitat');}}/></Suspense>
-  <div className="hero-model-controls"><button aria-pressed={!view} onClick={()=>setView(false)}>Exterior</button><button aria-pressed={view} onClick={()=>setView(true)}>Cutaway</button></div><span className="hero-stage">{view||progress>.68?'INTERIOR CUTAWAY':'LIVE 3D MODEL'}</span></div>
-  </div></div></section>
-  <section className="stat-band"><div className="wrap stat-grid">{[['10','Explorable spaces'],['19','MATH 461 topics'],['06','Mathematical 3D views'],['03','Measured UCI datasets']].map(([n,l])=><div key={l}><strong>{n}</strong><span>{l}</span></div>)}</div></section>
-  <section className="wrap home-section"><div className="section-title"><div><span className="eyebrow">Smart Living</span><h2>Explore the residence</h2></div><a className="back-link" href={link('habitat')}>Open Habitat <ArrowUpRight size={17}/></a></div>
-  <div className="home-feature"><a className="interior-editorial" href={link('studio')}><img src="/media/interior.webp" alt="NEXORA concept living room in warm ivory and natural wood" loading="lazy"/><div><span className="eyebrow">Interior Styling Studio</span><h3>Style your space.</h3><p>Enter a room. Work with color, light, materials and furniture.</p><span className="editorial-arrow"><ArrowUpRight size={22}/></span></div></a><div className="home-feature-aside"><Tile to="command" tag="Virtual device control" title="Command Centre" description="Set lights, climate and devices. Watch room state and estimated load update together." icon={CircuitBoard}/><Tile to="energy" tag="Live estimates" title="Energy Intelligence" description="Model appliance runtime, tariffs and solar output. Inspect the machine learning forecast." icon={Zap}/></div></div>
-  </section>
-  <section className="research-band"><div className="wrap home-section"><div className="section-title"><div><span className="eyebrow">NEXORA Research & Intelligence</span><h2>Open the mathematics.</h2></div><a className="button" href={link('academy')}>All course topics <ArrowRight size={17}/></a></div><div className="tile-grid"><Tile icon={Layers3} to="gallery" tag="2D and 3D" title="Mathematical Universe" description="Rotate principal axes, inspect a regression plane and unfold the Swiss roll."/><Tile icon={Cpu} to="energybrain" tag="Semester project" title="EnergyBrain" description="Predict appliance energy with a complete, reproducible learning pipeline."/><Tile icon={FlaskConical} to="what-if" tag="What-if playground" title="NEXORA Time Machine" description="Compare two scenarios and work out what changed in the data or model."/></div></div></section>
-  <section className="wrap home-section"><div className="section-title"><div><span className="eyebrow">NEXORA collection</span><h2>Featured intelligent products</h2></div><a className="back-link" href={link('store')}>Shop the collection <ArrowUpRight size={17}/></a></div><div className="tile-grid">{[products[0],products[2],products[3]].map((d,i)=><Tile key={d.id} to="store" tag={d.category} title={d.name} description={d.desc+' · PKR '+d.price.toLocaleString()} icon={[Sun,Sparkles,Activity][i]}/>)}</div></section>
-  <section className="wrap home-section about-home"><div><span className="eyebrow">CASPAM · Bahauddin Zakariya University</span><h2>Machine learning<br/>you can demonstrate.</h2><p>A MATH 461 project by <strong>Zainab Akram</strong>, BS Mathematics, Semester VII. Roll number pending.</p></div><div><h3>Learning objectives</h3><ul><li>Translate mathematical models into working browser experiments.</li><li>Interpret changing model outputs and held-out metrics.</li><li>Connect the effects of data, assumptions and fitted algorithms to smart-home decisions.</li></ul><a href={link('judge')} className="button primary">Start Judge Mode <ArrowRight size={17}/></a></div></section>
+    <section className="residence-hero">
+      <picture className="residence-hero-image">
+        <source media="(max-width: 650px)" srcSet="/media/villa/hero-small.webp"/>
+        <img src="/media/villa/hero.webp" alt="Two-storey travertine and walnut NEXORA villa at dusk beside its illuminated infinity pool" width="1774" height="887" fetchPriority="high"/>
+      </picture>
+      <div className="wrap residence-hero-inner">
+        <div className="residence-hero-copy"><span className="residence-mark">NEXORA</span><h1>Intelligence<br/>begins at <em>home.</em></h1>
+        <p>Walk through the villa, shape each room, and see how a virtual home responds to you.</p>
+        <div className="actions villa-cta"><a className="button villa-primary" {...enter('habitat','')}>Explore Your Smart Home <ArrowRight size={18}/></a><a className="button villa-secondary" {...enter('studio','Living room')}>Design Your Interior <ArrowUpRight size={17}/></a></div></div>
+        <div className="residence-hero-footer"><a href="#residence-rooms" onClick={e=>{e.preventDefault();document.getElementById('residence-rooms')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}}><ArrowDown size={17}/> Explore the rooms</a><span>Villa concept · Multan, Pakistan</span></div>
+      </div>
+    </section>
+    <section className="residence-status"><div className="wrap"><div><span>Virtual devices active</span><strong>{active}</strong></div><div><span>Estimated live load</span><strong>{pretty(totalPower(home.devices)/1000,2)} <small>kW</small></strong></div><div><span>Connected spaces</span><strong>{rooms.length}</strong></div><div><a href={link('academy')}><span>Machine learning academy</span><strong>19 <small>topics</small> <ArrowUpRight size={17}/></strong></a></div></div></section>
+    <section className="wrap villa-editorial" id="residence-rooms">
+      <div className="residence-section-head"><div><span className="eyebrow">NEXORA Habitat</span><h2>Inside the residence</h2></div><a className="back-link" {...enter('habitat','')}>Open the live 3D villa <ArrowUpRight size={17}/></a></div>
+      <div className="residence-feature-grid">
+        {['Living room','Kitchen','Master bedroom','Bathroom'].map((room,i)=><a className={'villa-feature-tile '+(i===0?'villa-feature-lead':'')} key={room} {...enter('habitat',room)}>
+          <img src={roomImage(room)} alt={spaces[room].title+' architectural concept'} width="480" height="358" loading="lazy"/>
+          <div><div><h3>{spaces[room].title}</h3><p>{spaces[room].style}</p></div><ArrowUpRight size={22}/></div>
+        </a>)}
+      </div>
+    </section>
+    <section className="residence-studio-band"><div className="wrap residence-studio-inner">
+      <picture><img src="/media/villa/dining.webp" alt="Walnut dining table and sculptural bronze chandelier in the NEXORA villa concept" width="480" height="358" loading="lazy"/></picture>
+      <div><span className="eyebrow">Interior Styling Studio</span><h2>Make it your own.</h2><p>Compare ten interior styles in the live model. Change the finishes, furniture and lighting, then save a design or shop the pieces that fit.</p><div className="actions"><a className="button villa-primary" {...enter('studio','Dining room')}>Start styling <ArrowRight size={18}/></a><a className="button villa-secondary" href={link('stylist')}>Describe your room <ArrowUpRight size={16}/></a></div></div>
+    </div></section>
+    <section className="wrap home-section residence-modules"><div className="residence-section-head"><div><span className="eyebrow">Smart home and research</span><h2>See how the home responds.</h2></div><a className="back-link" href={link('judge')}>Competition walkthrough <ArrowUpRight size={16}/></a></div>
+    <div className="tile-grid"><Tile to="command" title="Command Centre" description="Try Morning, Movie or Sleep and see the simulated devices react." icon={CircuitBoard}/><Tile to="energy" title="Energy Intelligence" description="Compare estimated power, solar production and battery backup." icon={Zap}/><Tile to="academy" title="Machine Learning Academy" description="Connect the villa’s features to datasets, algorithms and 3D math experiments." icon={FlaskConical}/></div>
+    </section>
+    <section className="wrap home-section about-home"><div><span className="eyebrow">CASPAM · Bahauddin Zakariya University</span><h2>Machine learning<br/>you can demonstrate.</h2><p>A MATH 461 project by <strong>Zainab Akram</strong>, BS Mathematics, Semester VII. Roll number pending.</p></div><div><h3>Learning objectives</h3><ul><li>Translate mathematical models into working browser experiments.</li><li>Interpret changing model outputs and held-out metrics.</li><li>Connect the effects of data, assumptions and fitted algorithms to smart-home decisions.</li></ul><a href={link('judge')} className="button primary">Start Judge Mode <ArrowRight size={17}/></a></div></section>
   </>;
 }
 const judgeSteps=[
  ['home','Homepage and brand','Start with the fictional residence and explain its purpose.'],
  ['habitat','Interactive walkthrough','Orbit the exterior, enter the living room and toggle a device.'],
- ['studio','Interior styling','Apply Modern Pakistani, change one finish and save a room locally.'],
+ ['studio','Interior styling','Apply Contemporary Pakistani, change one finish and save a room locally.'],
  ['command','Smart appliance control','Toggle the AC or select Away mode and inspect load.'],
  ['energy','Energy dashboard','Change tariff and runtime, then compare solar and grid estimates.'],
  ['multan','Multan Mode','Compare Summer and Heatwave with the same household budget.'],
@@ -123,7 +138,7 @@ function App(){
   useEffect(()=>{const changed=()=>{setRoute(read());window.scrollTo(0,0);};window.addEventListener('hashchange',changed);return()=>window.removeEventListener('hashchange',changed);},[]);
   const [base,...rest]=route.split('/'),path=rest.join('/');
   useEffect(()=>{document.title=(route==='home'?'Intelligence Begins at Home':([ ...Object.values(menu).flat() ].find(([id])=>id===route)?.[1]??'Research Laboratory'))+' · NEXORA Smart Living';},[route]);
-  const views={habitat:<Habitat home={home}/>,studio:<Studio home={home}/>,stylist:<Stylist/>,command:<Command home={home}/>,energy:<Energy home={home}/>,multan:<Multan/>,store:<Store home={home}/>,cart:<Cart home={home}/>,academy:path?<Lesson key={path} id={path}/>:<Academy/>,supervised:<Academy group="Supervised"/>,unsupervised:<Academy group="Unsupervised"/>,data:<DataLab/>,datasets:<Datasets/>,gallery:<Collection kind="gallery" path={path}/>,animations:<Collection kind="animations" path={path}/>,simulations:<Collection kind="simulations" path={path}/>,python:<PythonLab/>,assessment:<><Head eyebrow="NEXORA Academy" title="Assessment Centre" text="Build mathematical fluency across all 19 course topics. Answers, feedback and progress stay in this browser."/><div className="wrap"><Quiz/></div></>,arena:<Arena/>,energybrain:<EnergyBrain/>,presence:<Presence/>,vision:<Suspense fallback={<div className="wrap">Loading Vision AI…</div>}><Face/></Suspense>,'what-if':<WhatIf/>,applications:<Applications/>,artifacts:<Artifacts/>,xray:<Xray/>,judge:<Judge/>};
+  const views={habitat:<Habitat home={home}/>,studio:<Studio home={home}/>,stylist:<Stylist home={home}/>,command:<Command home={home}/>,energy:<Energy home={home}/>,multan:<Multan/>,store:path?<ProductDetails key={path} id={path} home={home}/>:<Store home={home}/>,cart:<Cart home={home}/>,academy:path?<Lesson key={path} id={path}/>:<Academy/>,supervised:<Academy group="Supervised"/>,unsupervised:<Academy group="Unsupervised"/>,data:<DataLab/>,datasets:<Datasets/>,gallery:<Collection kind="gallery" path={path}/>,animations:<Collection kind="animations" path={path}/>,simulations:<Collection kind="simulations" path={path}/>,python:<PythonLab/>,assessment:<><Head eyebrow="NEXORA Academy" title="Assessment Centre" text="Build mathematical fluency across all 19 course topics. Answers, feedback and progress stay in this browser."/><div className="wrap"><Quiz/></div></>,arena:<Arena/>,energybrain:<EnergyBrain/>,presence:<Presence/>,vision:<Suspense fallback={<div className="wrap">Loading Vision AI…</div>}><Face/></Suspense>,'what-if':<WhatIf/>,applications:<Applications/>,artifacts:<Artifacts/>,xray:<Xray/>,judge:<Judge/>};
   const view=base==='home'?<HomePage home={home}/>:aboutRoutes.includes(base)?<Info type={base}/>:views[base]??<><Head eyebrow="NEXORA Smart Living" title="Page not found" text="Choose an available experience from the menu."/><div className="wrap"><a className="button primary" href={link('home')}>Return Home</a></div></>;
   const science=researchRoutes.includes(base);
   return <><a className="skip-link" href="#nexora-main" onClick={e=>{e.preventDefault();document.getElementById('nexora-main')?.focus();}}>Skip to main content</a><Header route={route} cart={home.cart}/><div className={science?'science-shell':''}>{science&&<Sidebar route={route}/>}<main id="nexora-main" tabIndex={-1} className={base==='home'?'homepage':'inner-page'} key={base}>{view}</main></div><Footer/></>;

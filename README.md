@@ -27,7 +27,8 @@ The Vercel project uses Vite, source at the repository root, `npm ci`, `npm run 
 | `src/main.jsx` | Navigation, homepage, Judge Mode, student information |
 | `src/course.js`, `src/Academic.jsx`, `src/Foundation.jsx` | All 19 topics, 40 questions, 19 Python examples, mathematics lab |
 | `src/ml.js`, `src/experiments.js` | Numerical models, evaluation, seeded experiments |
-| `src/Scene.jsx` | Procedural WebGL house and numerical 3D plots with Canvas projection |
+| `src/Scene.jsx` | Numerical 3D plots with Canvas projection |
+| `src/VillaScene.jsx`, `src/villa-world.js`, `src/villa-design.js` | PBR WebGL villa, camera views, device animation, room presets, and natural-language design brief parser |
 | `src/Data.jsx`, `src/Applied.jsx`, `src/Face.jsx` | Data Studio, EnergyBrain, Presence AI, Model Arena, What-if, Vision AI |
 | `src/Living.jsx` and `src/home-state.js` | Habitat, styling, virtual devices, energy, Multan, store and checkout |
 | `scripts/train.py`, `public/data` | Reproducible scikit-learn training and browser model exports |
@@ -60,13 +61,13 @@ The face lab uses local Tiny Face Detector inference with user-selected images, 
 
 Competition site: [NEXORA Smart Living](https://nexora-smart-living.vercel.app/). Entry point for judges: [Judge Mode](https://nexora-smart-living.vercel.app/#/judge).
 
-- The production build completed, and 13 numerical tests passed. Chromium smoke checks exercised 31 primary routes, all 19 topic pages, and six 3D mathematical views.
-- Browser flows passed for shared appliance state, room design saving, store checkout, dataset preprocessing and PCA, all three Arena experiments, trained EnergyBrain model selection, quiz feedback, mobile navigation, and the interactive WebGL fallback.
+- The production build completed, and 15 numerical and redesign state tests passed. Chromium smoke checks exercised 31 primary routes, all 19 topic pages, and six 3D mathematical views.
+- Browser flows passed for shared appliance state, villa camera modes, styling undo/redo, natural-language design briefs, room design saving, store checkout, dataset preprocessing and PCA, all three Arena experiments, trained EnergyBrain model selection, quiz feedback, mobile navigation, and the interactive WebGL fallback.
 - Vision AI detected one actual face in the bundled NASA example and displayed the real result. Actual performance on other images varies.
 - Gallery links show 13 interactive 2D views, six interactive mathematical 3D views, and ten substantive algorithm animations. The Simulation Laboratory provides 12 computational exercises, including Vision AI and EnergyBrain. The What-if Playground exposes 14 numerical comparison scenarios and links to a fifteenth live image-threshold comparison.
 - Research pages expose six working digital artifacts, three documented real datasets, three model comparison experiments, 40 questions and 19 runnable Python examples.
 
-The original design uses procedural furniture. The room comparison slider interpolates material colors and positions. Furniture presets and accessories switch at the midpoint. The numerical 3D charts use perspective projection with axis labels and do not depend on WebGL.
+The villa redesign uses procedural furniture with rounded geometry, material textures, local image assets, and programmatic transitions. The room comparison slider interpolates material colors and positions. Furniture presets and accessories switch at the midpoint. The numerical 3D charts use perspective projection with axis labels and do not depend on WebGL.
 
 ## Data and mathematical references
 
@@ -80,13 +81,13 @@ All three UCI datasets are released under [CC BY 4.0](https://creativecommons.or
 - Deisenroth, Faisal and Ong, [*Mathematics for Machine Learning*](https://mml-book.github.io/).
 - [Scikit-learn user guide](https://scikit-learn.org/stable/user_guide.html).
 
-Dependencies and visual attribution. React, Vite, Three.js, KaTeX, Lucide, ml-matrix, Papa Parse, and Highlight.js are listed in the lockfile. Inter, Space Grotesk and JetBrains Mono are bundled through Fontsource under their project font licenses. The original procedural residence and stylized product renderings are part of this project. Architectural editorial imagery was generated for the NEXORA concept. The Vision AI example photo of Eileen Collins is a NASA image redistributed as the [scikit-image astronaut sample](https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.astronaut) and converted to WebP. The MIT-licensed [@vladmandic/face-api](https://github.com/vladmandic/face-api) Tiny Face Detector files are included under `public/face`.
+Dependencies and visual attribution. React, Vite, Three.js, KaTeX, Lucide, ml-matrix, Papa Parse, and Highlight.js are listed in the lockfile. Inter, Space Grotesk, Cormorant Garamond and JetBrains Mono are bundled through Fontsource under their project font licenses. The original procedural residence and WebGL furnishings are original procedural models. The editorial architectural and catalog concept images were generated for this project and stored as optimized WebP assets. They are distinct from the live 3D model. The Vision AI example photo of Eileen Collins is a NASA image redistributed as the [scikit-image astronaut sample](https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.astronaut) and converted to WebP. The MIT-licensed [@vladmandic/face-api](https://github.com/vladmandic/face-api) Tiny Face Detector files are included under `public/face`.
 
 ## Limitations and commercial assumptions
 
 The smart home, prices, checkout, styles, environmental readings and Multan conditions are virtual or illustrative. The project makes no physical device connections, accepts no money, and uses estimated flat-rate tariffs. Browser schedules require the app to be open and use Asia/Karachi time. LocalStorage persists the virtual home, shopping cart, designs and quiz state per browser. The virtual device state is separated from future integration adapters in `home-state.js`; authentication and physical device control would be a separate integration.
 
-The home is an original predefined layout. Interior customization operates on procedural objects and material presets. The canvas presents simplified geometry and lighting. Energy forecasting is rolling one-step for a Belgian building. Occupancy training data is from one office. A new deployment should verify both models using representative observations and calibration, account for privacy, and consider physical safety constraints.
+The home is an original predefined layout. Interior customization operates on procedural objects and material presets. The WebGL villa uses approximation geometry, textured PBR materials, an environment map, shader-driven pool ripples and simple local lights. It is a walkthrough model with per-room movement boundaries, not a surveyed or construction-ready model. The local stylist parses supported room, style, budget and preference terms and runs weighted nearest-neighbor matching on synthetic references. Uploaded images stay in the tab and are sampled for color; layout and dimensions are supplied by the user. Energy forecasting is rolling one-step for a Belgian building. Occupancy training data is from one office. A new deployment should verify both models using representative observations and calibration, account for privacy, and consider physical safety constraints.
 
 ## AI-use declaration
 

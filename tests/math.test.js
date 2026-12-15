@@ -94,3 +94,33 @@ test('device watts, schedules, daily kWh and tariff math follow units',()=>{
   assert.ok(heat.kwh>base.kwh);
   close(base.backup,3*.8*.9/(.145+4*.028));
 });
+
+test('villa brief parsing preserves budget, room and material preferences',async()=>{
+  const {parseBrief,rooms,palettes}=await import('../src/villa-design.js');
+  const p=parseBrief('Design my living room in warm beige and walnut with modern luxury furniture, a budget of PKR 300,000 and energy-efficient lighting.');
+  assert.equal(p.room,'Living room');
+  assert.equal(p.style,'Organic Modern');
+  assert.equal(p.budget,300000);
+  assert.equal(p.light,'Adjustable scenes');
+  assert.equal(parseBrief('A Japandi kitchen with PKR 2.5 lakh, 31 sqm').budget,250000);
+  assert.equal(rooms.length,12);
+  assert.equal(Object.keys(palettes).length,10);
+});
+
+test('villa mode changes share device state, power, and migrated schedules',async()=>{
+  const {migrateDevices,modeNight}=await import('../src/home-state.js');
+  const migrated=migrateDevices([{id:'ac',on:false,level:28,start:'19:30',scheduled:true}]);
+  const lookup=(all,id)=>all.find(d=>d.id===id);
+  assert.equal(lookup(migrated,'ac').start,'19:30');
+  assert.equal(lookup(migrated,'washer').kind,'washer');
+  const morning=modeDevices(migrated,'Morning');
+  const movie=modeDevices(morning,'Movie');
+  assert.equal(lookup(morning,'blinds').on,true);
+  assert.equal(lookup(movie,'curtains').on,false);
+  assert.equal(lookup(movie,'lume').level,18);
+  assert.equal(lookup(movie,'tv').on,true);
+  assert.equal(lookup(modeDevices(movie,'Productivity'),'office-ac').on,true);
+  assert.equal(modeNight('Sleep'),true);
+  assert.equal(modeNight('Morning'),false);
+  assert.ok(totalPower(modeDevices(movie,'Energy saving'))<totalPower(modeDevices(movie,'Home')));
+});
