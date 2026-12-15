@@ -66,7 +66,7 @@ Competition site: [NEXORA Smart Living](https://nexora-smart-living.vercel.app/)
 - Gallery links show 13 interactive 2D views, six interactive mathematical 3D views, and ten substantive algorithm animations. The Simulation Laboratory provides 12 computational exercises, including Vision AI and EnergyBrain. The What-if Playground exposes 14 numerical comparison scenarios and links to a fifteenth live image-threshold comparison.
 - Research pages expose six working digital artifacts, three documented real datasets, three model comparison experiments, 40 questions and 19 runnable Python examples.
 
-The original design uses procedural furniture. The room comparison slider interpolates material colors. View the original and current geometry via reset or saved designs when changing layout and accessories. The numerical 3D charts use perspective projection with axis labels and do not depend on WebGL.
+The original design uses procedural furniture. The room comparison slider interpolates material colors and positions. Furniture presets and accessories switch at the midpoint. The numerical 3D charts use perspective projection with axis labels and do not depend on WebGL.
 
 ## Data and mathematical references
 

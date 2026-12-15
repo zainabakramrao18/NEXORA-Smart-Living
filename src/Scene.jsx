@@ -170,7 +170,7 @@ export function HouseScene({night=false,room='',styles={},devices=[],onRoom,onDe
     let renderer;
     try{renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});}
     catch{setFailed(true);return;}
-    renderer.setPixelRatio(Math.min(1.7,window.devicePixelRatio));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
+    renderer.setPixelRatio(Math.min(1.7,window.devicePixelRatio));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
     renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.39;el.appendChild(renderer.domElement);
     const scene=new T.Scene(), camera=new T.PerspectiveCamera(36,1,.1,115);camera.position.set(20,16,25);
     const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,2,0);controls.enableDamping=true;controls.enablePan=false;controls.enableZoom=!hero;controls.enableRotate=!hero;controls.minDistance=3.5;controls.maxDistance=54;controls.maxPolarAngle=1.49;controls.update();
@@ -178,21 +178,32 @@ export function HouseScene({night=false,room='',styles={},devices=[],onRoom,onDe
     const sun=new T.DirectionalLight('#fff0d8',3.05);sun.position.set(-10,18,7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
     Object.assign(sun.shadow.camera,{left:-13,right:13,top:13,bottom:-13,far:55});sun.shadow.bias=-.00045;sun.shadow.normalBias=.035;scene.add(sun);
     const fill=new T.DirectionalLight('#bde1ef',.6);fill.position.set(7,10,-8);scene.add(fill);
-    state.current={scene,controls,camera,renderer};
-    const fit=()=>{if(!el.clientWidth||!el.clientHeight)return;renderer.setSize(el.clientWidth,el.clientHeight);camera.aspect=el.clientWidth/el.clientHeight;camera.updateProjectionMatrix();};fit();
+    const runtime={scene,controls,camera,renderer,dirty:true};
+    state.current=runtime;
+    const fit=()=>{if(!el.clientWidth||!el.clientHeight)return;renderer.setSize(el.clientWidth,el.clientHeight);camera.aspect=el.clientWidth/el.clientHeight;camera.updateProjectionMatrix();runtime.dirty=true;};fit();
     const observer=new ResizeObserver(fit);observer.observe(el);
-    let raf,lastRoom=null,animation=null,idle=0, intersect=true;
-    const view=new IntersectionObserver(([entry])=>{intersect=entry.isIntersecting;});view.observe(el);
+    let raf,lastRoom=null,lastNight,lastProgress,animation=null,idle=0,intersect=true,previousDraw=0;
+    const view=new IntersectionObserver(([entry])=>{intersect=entry.isIntersecting;if(intersect)runtime.dirty=true;});view.observe(el);
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const draw=()=>{
-      raf=requestAnimationFrame(draw);if(!intersect)return;
+    const draw=(now=0)=>{
+      raf=requestAnimationFrame(draw);
+      if(!intersect||now-previousDraw<31)return;
+      const elapsed=Math.min(80,now-previousDraw);
+      previousDraw=now;
       const {night,room,progress}=latest.current;
-      ambient.intensity=night?.7:2.24;sun.intensity=night?.39:3.04;sun.color.set(night?'#a5baff':'#fff0d8');
-      if(hero){
-        idle+=reduced?0:.0014;const q=.76+idle+progress*.69, distance=24-progress*8.2;
+      if(night!==lastNight){
+        lastNight=night;
+        ambient.intensity=night?.7:2.24;sun.intensity=night?.39:3.04;sun.color.set(night?'#a5baff':'#fff0d8');
+        runtime.dirty=true;
+      }
+      if(hero&&(!reduced||lastProgress!==progress)){
+        lastProgress=progress;
+        idle+=reduced?0:elapsed*.00008;
+        const q=.76+idle+progress*.69, distance=24-progress*8.2;
         camera.position.set(Math.sin(q)*distance,12.6-progress*5.7,Math.cos(q)*distance);
         controls.target.set(0,1.9-progress*.45,0);
-      }else if(room!==lastRoom){
+        runtime.dirty=true;
+      }else if(!hero&&room!==lastRoom){
         lastRoom=room;
         if(room){const [x,y,z]=placements[room];animation={end:new T.Vector3(x+4.6,y+4.9,z+5.1),focus:new T.Vector3(x,y+.69,z),frames:reduced?1:55};}
         else animation={end:new T.Vector3(19,14,21),focus:new T.Vector3(0,2,0),frames:reduced?1:55};
@@ -200,9 +211,11 @@ export function HouseScene({night=false,room='',styles={},devices=[],onRoom,onDe
       if(animation){
         const scale=animation.frames===1?1:.095;
         camera.position.lerp(animation.end,scale);controls.target.lerp(animation.focus,scale);
+        runtime.dirty=true;
         if(--animation.frames<=0)animation=null;
       }
-      controls.update();renderer.render(scene,camera);
+      const moved=controls.update();
+      if(runtime.dirty||moved){renderer.render(scene,camera);runtime.dirty=false;}
     };draw();
     let start;const ray=new T.Raycaster(),v=new T.Vector2();
     const down=e=>{start=[e.clientX,e.clientY];};
@@ -228,6 +241,8 @@ export function HouseScene({night=false,room='',styles={},devices=[],onRoom,onDe
       return;
     }
     markerRef.current=model;
+    s.renderer.shadowMap.needsUpdate=true;
+    s.dirty=true;
     return()=>{s.scene.remove(model.root);model.root.traverse(obj=>{obj.geometry?.dispose();obj.material?.dispose();});};
   },[night,room,styles,devices,cut,hero]);
   return <div className={'house-scene '+(night?'night':'')} ref={host} aria-label="Interactive architectural model">{failed&&<div className="house-fallback" style={{display:'grid'}}>{rooms.map(r=><button key={r} onClick={()=>onRoom?.(r)} className={room===r?'selected':''} style={{background:styles[r]?.floor??'#d8c6af'}}>{r}<small>{devices.filter(d=>d.room===r&&d.on).length} active devices</small></button>)}</div>}</div>;
