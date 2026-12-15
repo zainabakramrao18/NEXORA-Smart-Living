@@ -120,7 +120,7 @@ function houseModel(scene,night,selected,styles,devices,progress){
       box(-.45,.51,-1.49,3.94,.88,.66,finish('Cabinets',fabric),{part:fg});box(-.45,.99,-1.49,4.02,.12,.71,'#ebe7db',{part:fg});box(.25,.48,.45,2.1,.75,.88,fabric,{part:fg});box(.25,.93,.45,2.3,.12,.94,wood,{part:fg});
     }else if(room==='Dining room'){table(0,.1,2.3,1);seat(-.67,1);seat(.65,1);seat(-.7,-.8);seat(.65,-.8);}
     else if(room==='Home office'){table(-.25,-.2,2.05,.8);seat(-.25,.82);box(-.25,1.06,-.3,.8,.47,.07,dark,{part:fg});}
-    else if(room==='Bathroom'){box(-.65,.33,-.63,2.55,.62,1.24,'#f7f5ee',{part:fg});box(-.65,.65,-.63,1.95,.04,.77,'#a6c9ce',{part:fg});cyl(1.55,.38,-.65,.32,.28,.61,'#fff',{part:fg});}
+    else if(room==='Bathroom'){box(-.65,.33,-.63,2.55,.62,1.24,'#f7f5ee',{part:fg});box(-.65,.65,-.63,1.95,.04,.77,'#a6c9ce',{part:fg});cyl(1.55,.38,-.65,.32,.28,.61,'#fff',fg);}
     else{table(-.55,-.8,1.6,.51,.58);seat(-.5,.86);}
     if(night||lightOn){
       const illumination=new T.PointLight(s.light,lightOn?(1+s.brightness/31)*lightOn.level/100:.13,7);illumination.position.set(0,1.95,0);part.add(illumination);
@@ -214,7 +214,20 @@ export function HouseScene({night=false,room='',styles={},devices=[],onRoom,onDe
   const cut=progress>.68;
   useEffect(()=>{
     const s=state.current;if(!s)return;
-    const model=houseModel(s.scene,night,room,styles,devices,cut?1:0);markerRef.current=model;
+    const existing=new Set(s.scene.children);
+    let model;
+    try{model=houseModel(s.scene,night,room,styles,devices,cut?1:0);}
+    catch(error){
+      for(const child of [...s.scene.children])if(!existing.has(child)){
+        s.scene.remove(child);
+        child.traverse(obj=>{obj.geometry?.dispose();obj.material?.dispose();});
+      }
+      console.warn('NEXORA fell back to the interactive room grid.',error);
+      markerRef.current=null;
+      setFailed(true);
+      return;
+    }
+    markerRef.current=model;
     return()=>{s.scene.remove(model.root);model.root.traverse(obj=>{obj.geometry?.dispose();obj.material?.dispose();});};
   },[night,room,styles,devices,cut,hero]);
   return <div className={'house-scene '+(night?'night':'')} ref={host} aria-label="Interactive architectural model">{failed&&<div className="house-fallback" style={{display:'grid'}}>{rooms.map(r=><button key={r} onClick={()=>onRoom?.(r)} className={room===r?'selected':''} style={{background:styles[r]?.floor??'#d8c6af'}}>{r}<small>{devices.filter(d=>d.room===r&&d.on).length} active devices</small></button>)}</div>}</div>;
