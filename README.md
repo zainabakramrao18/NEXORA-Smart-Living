@@ -11,6 +11,7 @@ Use Node 22.12+ (Node 24 tested).
 ```sh
 npm ci
 npm test
+npm run lint
 npm run dev
 npm run build
 npm run preview
@@ -18,7 +19,27 @@ npm run preview
 npm run test:browser
 ```
 
-The Vercel project uses Vite, source at the repository root, `npm ci`, `npm run build`, and `dist`. All client routes use hash URLs. The build is static and needs no secrets, external backends, paid APIs, or login. Runtime assets are bundled or served locally.
+The Vercel project uses Vite, source at the repository root, `npm ci`, `npm run build`, and `dist`. All client routes use hash URLs. The competition features and photo demo run without API credentials or sign-in. Runtime assets are bundled or served locally. The optional live image-editing API runs as a Vercel Node function.
+
+## NEXORA AI photo studio
+
+Open [AI Room Redesign](https://nexora-smart-living.vercel.app/#/redesign). Switch among five prepared comparisons and 15 styles. Upload a JPEG, WebP or PNG to edit its colors locally. The browser re-encodes the original without camera metadata. A brush limits the local color adjustment to selected pixels. You can save the latest design in this browser or download it. Changing furniture, architectural elements, and layout in an uploaded photograph requires live image editing.
+
+The local assistant reads style, room, palette and budget details from a brief. Recommended packages select from the existing concept catalog with maximum budgets of 55%, 82% and 100% of the selected amount. Product matches are based on room category and budget. Images can contain furniture without a catalog counterpart. The store is a demo and processes no orders or payments.
+
+For optional live editing, set the following **server-side** environment variables in the Vercel project and redeploy. Use Vercel Dev to exercise the function locally. Vite by itself serves the demo.
+
+| Variable | Purpose |
+| --- | --- |
+| `OPENAI_API_KEY` | API project credential with access and billing for GPT Image |
+| `NEXORA_DESIGN_CODE` | Separate private studio access code of at least 24 characters |
+| `OPENAI_IMAGE_MODEL` | Optional supported image edit model. Defaults to `gpt-image-1.5`. |
+
+Use a dedicated API project and a constrained budget. Protect and rotate the studio code. For broad public rollout, add account-based or per-user quotas. The code is checked on the server and should only be shared with authorized testers. Each live edit sends the image and prompts to OpenAI and uses metered API quota. Review the [API pricing](https://openai.com/api/pricing/) and [image editing documentation](https://developers.openai.com/api/docs/guides/image-generation) before enabling it. A mask guides the model and exact preservation of windows, walls, and structure needs visual review. The server does not persist the upload. Local saves are browser-specific and can be removed through site data controls.
+
+The floor plan tool keeps the uploaded image on-device and draws a rectangular outline from entered measurements. The villa is a procedural Three.js model with physically based materials, surface color textures, bump mapping and material-specific roughness, detailed custom geometry and virtual appliance animations. It does not reconstruct geometry from the uploaded floor plan. Selected appliance hotspots link to the catalog. Future real-device work must replace virtual state with an authenticated integration and authoritative telemetry.
+
+The energy page calculates appliance cost at an assumed flat tariff and a daily and cumulative billing-period forecast. The automation comparison holds runtimes fixed and changes appliance intensity by preset. Its daily solar netting and billing totals are illustrative.
 
 ## Project map
 
@@ -30,6 +51,7 @@ The Vercel project uses Vite, source at the repository root, `npm ci`, `npm run 
 | `src/Scene.jsx` | Numerical 3D plots with Canvas projection |
 | `src/VillaScene.jsx`, `src/villa-world.js`, `src/villa-design.js` | PBR WebGL villa, camera views, device animation, room presets, and natural-language design brief parser |
 | `src/Data.jsx`, `src/Applied.jsx`, `src/Face.jsx` | Data Studio, EnergyBrain, Presence AI, Model Arena, What-if, Vision AI |
+| `src/Redesign.jsx`, `src/design-data.js`, `api/redesign.js` | Photo studio, comparisons, local catalog and palette guidance, optional OpenAI editing |
 | `src/Living.jsx` and `src/home-state.js` | Habitat, styling, virtual devices, energy, Multan, store and checkout |
 | `scripts/train.py`, `public/data` | Reproducible scikit-learn training and browser model exports |
 | `tests` | Numerical tests and browser smoke checks |
@@ -61,13 +83,13 @@ The face lab uses local Tiny Face Detector inference with user-selected images, 
 
 Competition site: [NEXORA Smart Living](https://nexora-smart-living.vercel.app/). Entry point for judges: [Judge Mode](https://nexora-smart-living.vercel.app/#/judge).
 
-- The production build completed, and 15 numerical and redesign state tests passed. Chromium smoke checks exercised 31 primary routes, all 19 topic pages, and six 3D mathematical views.
+- The production build completed, and 19 numerical, redesign and API tests passed. Chromium smoke checks exercised 33 primary routes, all 19 topic pages, and six 3D mathematical views.
 - Browser flows passed for shared appliance state, villa camera modes, styling undo/redo, natural-language design briefs, room design saving, store checkout, dataset preprocessing and PCA, all three Arena experiments, trained EnergyBrain model selection, quiz feedback, mobile navigation, and the interactive WebGL fallback.
 - Vision AI detected one actual face in the bundled NASA example and displayed the real result. Actual performance on other images varies.
 - Gallery links show 13 interactive 2D views, six interactive mathematical 3D views, and ten substantive algorithm animations. The Simulation Laboratory provides 12 computational exercises, including Vision AI and EnergyBrain. The What-if Playground exposes 14 numerical comparison scenarios and links to a fifteenth live image-threshold comparison.
 - Research pages expose six working digital artifacts, three documented real datasets, three model comparison experiments, 40 questions and 19 runnable Python examples.
 
-The villa redesign uses procedural furniture with rounded geometry, material textures, local image assets, and programmatic transitions. The room comparison slider interpolates material colors and positions. Furniture presets and accessories switch at the midpoint. The numerical 3D charts use perspective projection with axis labels and do not depend on WebGL.
+The villa redesign uses procedural furniture with rounded geometry, material textures, local image assets, and programmatic transitions. Original AI-generated architectural examples and style boards are distributed under `public/media/redesign` for this project. The room comparison slider interpolates material colors and positions. Furniture presets and accessories switch at the midpoint. The numerical 3D charts use perspective projection with axis labels and do not depend on WebGL.
 
 ## Data and mathematical references
 

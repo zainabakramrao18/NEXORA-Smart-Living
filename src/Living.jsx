@@ -92,9 +92,9 @@ export function Habitat({home}){
   const load=totalPower(home.devices);
   return <><Head eyebrow="NEXORA Habitat" title="Explore the intelligent home" text="Walk the villa, inspect its floors, or change the atmosphere with a simulated smart-home preset."/>
     <div className="wrap section-stack villa-layout">
-      <Suspense fallback={<div className="empty-media">Opening the villa model…</div>}><HouseScene night={home.night} room={home.room} styles={home.styles} devices={home.devices} onRoom={selectRoom} onDevice={home.toggle}/></Suspense>
+      <Suspense fallback={<div className="empty-media">Opening the villa model…</div>}><HouseScene catalog={products} night={home.night} room={home.room} styles={home.styles} devices={home.devices} onRoom={selectRoom} onDevice={home.toggle}/></Suspense>
       <Card className="villa-mode-card"><div className="section-title"><div><span className="eyebrow">Digital twin · simulation</span><h2>{home.room||'The residence'}</h2></div>
-        <div className="actions"><button onClick={()=>home.setNight(v=>!v)}><Sun size={16}/>{home.night?'Preview daylight':'Preview night'}</button><button onClick={()=>setTour(v=>!v)}>{tour?'Stop guided tour':'Start guided tour'}</button>{active&&<a className="button primary" href={link('studio')}>Style this room <ArrowRight size={16}/></a>}</div>
+        <div className="actions"><button onClick={()=>home.setNight(v=>!v)}><Sun size={16}/>{home.night?'Preview daylight':'Preview night'}</button><button onClick={()=>setTour(v=>!v)}>{tour?'Stop guided tour':'Start guided tour'}</button>{active&&<a className="button primary" href={link('studio')}>Style this room <ArrowRight size={16}/></a>}<a className="button" href={link('floor-plan')}>Upload a floor plan</a></div>
       </div><ModeBar home={home}/><Metrics items={[[ 'Current home load',pretty(load)+' W'],['Modeled change vs. Home',pretty(load-baseline)+' W'],['Estimated hourly savings vs. Home',pk(Math.max(0,baseline-load)*home.tariff/1000)],...(active?[[ 'Current room load',pretty(totalPower(roomDevices))+' W']]:[])]}/></Card>
       <RoomCollection room={home.room} onRoom={selectRoom}/>
       {active&&<><div className="feature-grid villa-room-edit"><figure className="room-editorial"><img src={roomImage(home.room)} width="480" height="358" loading="lazy" alt={active.title+' architectural concept'}/><figcaption><span>Architectural concept</span><strong>{active.title}</strong><p>{active.style}</p></figcaption></figure><RoomProducts room={home.room}/></div><Devices home={home} devices={roomDevices}/></>}
@@ -242,12 +242,17 @@ export function Stylist({home}){
     </div></>;
 }
 export function Energy({home}){
-  const [solar,setSolar]=useState(3),[sun,setSun]=useState(5),[capacity,setCapacity]=useState(3),[essential,setEssential]=useState(350),[days,setDays]=useState(30),[basis,setBasis]=useState('Room breakdown');
+  const [solar,setSolar]=useState(3),[sun,setSun]=useState(5),[capacity,setCapacity]=useState(3),[essential,setEssential]=useState(350),[days,setDays]=useState(30),[basis,setBasis]=useState('Room breakdown'),[period,setPeriod]=useState('Daily demand');
   const {data,error}=useJson('/data/energy-model.json');
   const total=totalPower(home.devices), residential=home.devices.map(d=>({...d,kwh:dailyDevice(d)})).filter(d=>d.watts>0), daily=residential.reduce((a,d)=>a+d.kwh,0);
   const solarOn=home.devices.find(d=>d.kind==='solar')?.on, batteryOn=home.devices.find(d=>d.kind==='battery')?.on;
   const production=solarOn?solar*sun*.79:0, grid=Math.max(0,daily-production), rough=home.tariff*grid*days;
   const conventional=residential.reduce((total,d)=>total+(d.watts*Math.min(24,d.hours+(d.kind==='ac'||d.kind==='light'?2:0))/1000),0);
+  const reference=modeDevices(home.devices,'Home').reduce((sum,d)=>sum+dailyDevice(d),0);
+  const automatedPreset=modeDevices(home.devices,'Energy saving');
+  const automated=automatedPreset.reduce((sum,d)=>sum+dailyDevice(d),0);
+  const monthly=period==='Billing-period total';
+  const billingProfile=Array.from({length:days},(_,i)=>[i+1,monthly?daily*(i+1):daily]);
   const highest=[...residential].sort((a,b)=>b.kwh-a.kwh)[0];
   const byRoom=rooms.map(r=>[r,residential.filter(d=>d.room===r).reduce((a,d)=>a+d.kwh,0)]);
   const hourly=Array.from({length:24},(_,h)=>residential.reduce((sum,d)=>{
@@ -268,6 +273,13 @@ export function Energy({home}){
     <Card><h2>Energy balance</h2><Metrics items={[[ 'Solar production / day',pretty(production,2)+' kWh'],['Grid deficit / day',pretty(grid,2)+' kWh'],['Battery backup',batteryOn?pretty(capacity*.8*.9/(essential/1000),2)+' h':'Disabled'],['Illustrative conventional / day',pretty(conventional,2)+' kWh']]}/><p>Rated watts divided by 1,000 and multiplied by runtime gives kWh. Grid bill uses a flat assumed tariff. Solar uses a 79% aggregate efficiency and battery uses 80% usable capacity and 90% conversion efficiency.</p><p>Daily netting omits tariffs by time, exports, taxes, inverter limits and dispatch. In the conventional comparison, lights and AC run two additional hours at full rated power. Calculations use the selected operating assumptions.</p><p className="notice">Review {highest.name}, the largest modeled consumer at {pretty(highest.kwh,2)} kWh per day.</p></Card></div>
     <div className="feature-grid"><Card><h2>Projected hourly profile</h2><Plot axes={['Hour of day (PKT)','Energy (kWh)']} lines={[{points:hourly.map((v,h)=>[h,v])}]} points={hourly.map((y,x)=>({x,y,c:x===peakHour?1:0}))}/><p>Modeled peak {pretty(peak,2)} kWh in the hour beginning {String(peakHour).padStart(2,'0')}:00. Device runtime starts use schedules or a default illustrative start time; refrigerator, camera and lock use midnight.</p><div className="segmented">{['Room breakdown','Session history'].map(v=><button key={v} aria-pressed={basis===v} onClick={()=>setBasis(v)}>{v}</button>)}</div>{basis==='Room breakdown'?<Table heads={['Room','Current watts','Projected daily kWh']} rows={byRoom.map(([r,v])=>[r,pretty(totalPower(home.devices.filter(d=>d.room===r)),1),pretty(v,3)])}/>:home.history.length?<Plot axes={['Recorded change','Estimated watts']} bars={[...home.history.slice(0,15)].reverse().map(h=>h.watts)}/>:<p>Device and mode changes will appear here.</p>}</Card>
     <Card><h2>Appliance usage assumptions</h2>{residential.map(d=><Slider key={d.id} label={d.name+' · '+pretty(d.kwh,2)+' kWh/day'} min={0} max={24} step={.1} value={d.hours} onChange={hours=>home.update(d.id,{hours},false)} suffix=" h"/>)}</Card></div>
+    <div className="feature-grid"><Card><h2>Daily and monthly consumption</h2>
+      <div className="segmented">{['Daily demand','Billing-period total'].map(label=><button key={label} aria-pressed={period===label} onClick={()=>setPeriod(label)}>{label}</button>)}</div>
+      <Plot axes={['Billing day',monthly?'Cumulative energy (kWh)':'Daily energy (kWh)']} lines={[{points:billingProfile}]} points={billingProfile.map(([x,y])=>({x,y,c:0}))}/>
+      <p>Each day repeats the runtimes and intensity settings you entered. The cumulative graph adds the daily estimates over the selected billing period.</p>
+      <p>Energy Saving intensity versus Home at the same runtime: <strong>{pretty(reference-automated,2)} kWh/day</strong> lower gross demand and <strong>{pk(days*home.tariff*(Math.max(0,reference-production)-Math.max(0,automated-production)))}</strong> lower grid cost over {days} days with the selected solar assumptions.</p>
+      <p className="micro">This comparison isolates intensity. It leaves your appliance operating hours unchanged.</p>
+    </Card><Card><h2>Appliance-level estimates</h2><Table heads={['Appliance','Current watts','Daily kWh','Daily cost before solar']} rows={[...residential].sort((a,b)=>b.kwh-a.kwh).map(d=>[d.name,pretty(devicePower(d),1),pretty(d.kwh,2),pk(d.kwh*home.tariff)])}/></Card></div>
     <div className="section-title"><div><span className="eyebrow">Measured data → model prediction</span><h2>EnergyBrain forecast</h2></div><a className="button" href={link('energybrain')}>View semester project <ChevronRight size={16}/></a></div>{data?<EnergyPrediction data={data} compact/>:<Card>{error??'Loading the trained model…'}</Card>}
     </div></>;
 }
@@ -318,7 +330,7 @@ export function ProductDetails({id,home}){
   if(!product)return <><Head title="Product unavailable"/><div className="wrap"><a className="button" href={link('store')}>Browse the collection</a></div></>;
   return <><Head eyebrow={product.category} title={product.name}/><div className="wrap feature-grid product-detail">
     <div className="catalog-photo"><img src={productImage(product.id)} alt={product.name+' product concept'} width="420" height="420"/></div>
-    <Card><h2>{product.desc}</h2><p>{product.spec}</p><strong>{pk(product.price)}</strong><p>Illustrative pricing and concept imagery for the NEXORA collection.</p><div className="actions">
+    <Card><h2>{product.desc}</h2><p>{product.spec}</p><strong>{pk(product.price)}</strong><p>Catalog concept · available for demonstration checkout.</p><div className="actions">
     <button className="primary" onClick={()=>{home.setCart(prev=>({...prev,[id]:(prev[id]??0)+1}));setAdded(true);}}>Add to cart</button>
     <a className="button" href={link('cart')}>View cart</a><a className="button" href={link(product.lab)}>Related experience</a><a className="button" href={link('store')}>All products</a></div>{added&&<p role="status">Added to your cart.</p>}</Card>
   </div></>;

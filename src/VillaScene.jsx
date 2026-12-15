@@ -2,10 +2,13 @@ import React,{useEffect,useRef,useState} from 'react';
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {ArrowDown,ArrowLeft,ArrowRight,ArrowUp,Box,Maximize,Minimize,RotateCcw,ZoomIn,ZoomOut,Zap} from 'lucide-react';
+import {ArrowDown,ArrowLeft,ArrowRight,ArrowUp,Box,Maximize,Minimize,RotateCcw,ShoppingBag,ZoomIn,ZoomOut,Zap} from 'lucide-react';
 import {floorY,roomImage,rooms,spaces} from './villa-design.js';
 import {makeVilla} from './villa-world.js';
 import {devicePower} from './home-state.js';
+import {link} from './ui.jsx';
+
+const hotspotCatalog={ac:'climate',lume:'lume',curtains:'curtain',camera:'vision',plug:'plug',battery:'reserve',washer:'washer',master:'lighting',blinds:'drape'};
 
 const empty={};
 const views=['Exterior','Cutaway','Dollhouse','Exploded','Walkthrough'];
@@ -106,7 +109,7 @@ function displayHotspots(model,camera,nodes,view,room,enabled){
     if(visible){element.style.left=((projection.x*.5+.5)*100)+'%';element.style.top=((.5-projection.y*.5)*100)+'%';}
   }
 }
-export function HouseScene({night=false,room='',styles=empty,devices=[],onRoom,onDevice,isStudio=false}){
+export function HouseScene({night=false,room='',styles=empty,devices=[],onRoom,onDevice,catalog=[],isStudio=false}){
   const host=useRef(null), canvasHost=useRef(null),state=useRef(null),current=useRef(null),nodes=useRef(new Map()),actions=useRef({});
   const [view,setView]=useState(isStudio||room?'Cutaway':'Exterior'),[level,setLevel]=useState('All floors'),[roofOff,setRoof]=useState(false),[hot,setHot]=useState(!isStudio),[failed,setFailed]=useState(false),[full,setFull]=useState(false),[model,setModel]=useState(null),[error,setError]=useState('');
   const shownRoom=spaces[room]?room:'Entrance';
@@ -289,7 +292,10 @@ export function HouseScene({night=false,room='',styles=empty,devices=[],onRoom,o
       {!failed&&model?.hotspots.map(({key,type,label})=>{
         const d=type==='device'?devices.find(v=>v.id===key):null;
         if(type==='device'&&!d&&key!=='cabinet')return null;
-        return <button type="button" hidden key={type+key} ref={el=>{if(el)nodes.current.set(type+key,el);else nodes.current.delete(type+key);}} className={'villa-hotspot '+(type==='room'?'room-pin':'device-pin')} data-room={d?.room??(key==='cabinet'?'Kitchen':'')} aria-label={type==='room'?'Enter '+label:label} title={d?label+' · '+Math.round(devicePower(d))+' W estimated':label} onClick={()=>type==='room'?onRoom?.(key):onDevice?.(key)}>{type==='room'?key:<><Zap size={13}/><span>{d?.name??'Cabinet'}</span></>}</button>;
+        const product=catalog.find(item=>item.id===hotspotCatalog[key]);
+        const control=<button type="button" aria-label={type==='room'?'Enter '+label:label} title={d?label+' · '+Math.round(devicePower(d))+' W estimated':label} onClick={()=>type==='room'?onRoom?.(key):onDevice?.(key)}>{type==='room'?key:<><Zap size={13}/><span>{d?.name??'Cabinet'}</span></>}</button>;
+        return <div hidden key={type+key} ref={el=>{if(el)nodes.current.set(type+key,el);else nodes.current.delete(type+key);}} className={'villa-hotspot '+(type==='room'?'room-pin':'device-pin')} data-room={d?.room??(key==='cabinet'?'Kitchen':'')}>{control}{product&&<a href={link('store/'+product.id)} aria-label={'Shop '+product.name} title={'Shop '+product.name}><ShoppingBag size={13}/></a>}</div>;
+
       })}
       <div className="villa-stage-tag"><Box size={15}/>{failed?'Architectural concept':view==='Walkthrough'?shownRoom+' · eye level':(room||view)+' · interactive 3D'}</div>
       {!failed&&view==='Walkthrough'&&<div className="villa-dpad">{[['left','Move left',ArrowLeft],['forward','Move forward',ArrowUp],['back','Move back',ArrowDown],['right','Move right',ArrowRight]].map(([id,label,Icon])=><button key={id} title={label} aria-label={label} onClick={()=>actions.current.move?.(id)}><Icon size={19}/></button>)}</div>}

@@ -16,10 +16,53 @@ async function go(route,title){
 }
 const rendered=async (selector)=>page.locator(selector).first().waitFor({timeout:20000});
 try {
+  await go('', 'Reimagine Your Space. Redefine Your Life.');
+  await rendered('.nx-hero-image img');
+  await page.getByRole('button',{name:'Kitchen',exact:true}).click();
+  const comparison=page.getByRole('slider',{name:'Compare before and after: Kitchen'});
+  const beforeValue=await comparison.inputValue();
+  await comparison.press('ArrowRight');
+  assert.notEqual(await comparison.inputValue(),beforeValue);
+  assert.equal(await page.locator('.nx-style-grid a').count(),15);
+  await page.getByRole('link',{name:'Redesign My Room',exact:true}).click();
+  await page.getByRole('heading',{name:'Redesign your room',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Show room example'}).click();
+  await page.getByText('Showing a prepared example for Living room.').waitFor();
+  await page.getByLabel('Upload a room photo').setInputFiles('public/media/redesign/living-before.webp');
+  await page.getByRole('img',{name:'Uploaded room preview'}).waitFor();
+  await page.getByText('Brush a targeted edit',{exact:true}).click();
+  await page.locator('.nx-mask canvas').click();
+  await page.getByRole('button',{name:'Undo stroke'}).click();
+  await page.getByRole('button',{name:/^(Try local color preview|Preview color palette)$/}).click();
+  await page.getByRole('heading',{name:'Local color preview'}).waitFor();
+  const images=page.locator('.nx-studio-results .nx-compare-viewport img');
+  assert.notEqual(await images.nth(0).getAttribute('src'),await images.nth(1).getAttribute('src'));
+  const download=page.waitForEvent('download');
+  await page.getByRole('link',{name:'Download'}).click();
+  assert.equal((await download).suggestedFilename(),'nexora-room-design.webp');
+  await page.getByRole('button',{name:'Save design',exact:true}).click();
+  await page.getByText('Design saved in this browser.').waitFor();
+  await page.reload();
+  await page.getByRole('button',{name:'Open saved design'}).click();
+  await page.getByRole('heading',{name:'Local color preview'}).waitFor();
+  await page.getByLabel('Ask the designer').fill('Japandi with sage and a budget of PKR 130,000');
+  await page.getByRole('button',{name:'Get design advice'}).click();
+  await page.getByRole('button',{name:'Use advice in this brief'}).click();
+  assert.equal(await page.getByLabel('Budget (PKR)').inputValue(),'130000');
+  assert.equal(await page.getByLabel('Color palette').inputValue(),'Soft sage');
+  await page.getByRole('button',{name:/Add package/}).click();
+  await page.getByText(/Added .* catalog items/).waitFor();
+  await go('cart','Shopping cart');
+  await page.getByRole('button',{name:'Complete demonstration checkout'}).click();
+  await go('floor-plan','Floor plan reference');
+  await page.getByLabel('Upload floor plan or photo').setInputFiles('public/media/redesign/living-before.webp');
+  await page.getByRole('img',{name:'Your uploaded floor plan reference'}).waitFor();
+  await page.getByLabel('Width in meters').fill('6');
+  await page.getByText('18.00 m²',{exact:true}).waitFor();
   await go('');
-  await rendered('.residence-hero-image img');
+
   await page.screenshot({path:'/tmp/nexora-desktop.png'});
-  const routes=['habitat','studio','stylist','command','energy','multan','store','cart','academy','supervised','unsupervised','data','datasets','gallery','animations','simulations','what-if','arena','artifacts','applications','python','assessment','energybrain','presence','vision','xray','judge','student','about','references','declaration'];
+  const routes=['redesign','floor-plan','habitat','studio','stylist','command','energy','multan','store','cart','academy','supervised','unsupervised','data','datasets','gallery','animations','simulations','what-if','arena','artifacts','applications','python','assessment','energybrain','presence','vision','xray','judge','student','about','references','declaration'];
   for(const route of routes)await go(route);
   for(const topic of topics)await go('academy/'+topic.id,topic.name);
   for(const id of ['linear','logistic','svm','pca','manifold','kmeans']){
@@ -51,6 +94,10 @@ try {
   assert.equal(await page.getByRole('switch',{name:'Television',exact:true}).getAttribute('aria-checked'),'true');
   await page.getByRole('button',{name:'Energy saving',exact:true}).click();
   assert.equal(await page.getByRole('switch',{name:'Television',exact:true}).getAttribute('aria-checked'),'false');
+  await go('energy');
+  await page.getByRole('button',{name:'Billing-period total'}).click();
+  await page.getByRole('img',{name:'Cumulative energy (kWh) by Billing day'}).waitFor();
+  await page.getByRole('columnheader',{name:'Daily cost before solar'}).waitFor();
   await go('studio');
   await page.getByLabel('Interior style').selectOption('Contemporary Pakistani');
   await page.getByRole('button',{name:'Undo',exact:true}).click();
@@ -101,6 +148,9 @@ try {
   await m.getByRole('heading',{level:1}).waitFor();
   await m.screenshot({path:'/tmp/nexora-mobile.png'});
   assert.ok(await m.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await m.getByRole('link',{name:'Redesign My Room',exact:true}).click();
+  await m.getByRole('heading',{name:'Redesign your room',exact:true}).waitFor();
+  assert.ok(await m.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'The mobile studio should fit the viewport');
   await m.getByRole('button',{name:'Open navigation'}).click();
   await m.getByRole('navigation',{name:'Mobile navigation'}).getByRole('link',{name:'All Course Topics'}).click();
   await m.getByRole('heading',{level:1,name:'The mathematics of intelligent living'}).waitFor();
@@ -113,7 +163,7 @@ try {
   await fallback.close();
   assert.deepEqual(errors,[]);
   console.log('Verified',routes.length,'primary routes,',topics.length,'course topics, 6 mathematical 3D views and',faces,'genuine face detection(s).');
-  console.log('Passed mobile navigation, WebGL fallback, shared device state, styling save, checkout, data studio, Arena, EnergyBrain and quiz feedback.');
+  console.log('Passed photo upload, comparison, brush, download, save and restore, design advice, cart package, floor-plan dimensions, energy charts, mobile navigation, WebGL fallback, shared device state, styling save, checkout, data studio, Arena, EnergyBrain and quiz feedback.');
 }finally{
   await browser.close();
 }

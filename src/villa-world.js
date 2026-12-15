@@ -25,12 +25,21 @@ export function makeVilla(scene,styles){
   const root=new T.Group(),floors=[new T.Group(),new T.Group(),new T.Group()],facade=[new T.Group(),new T.Group()],roof=new T.Group(),garden=new T.Group();
   scene.add(root);root.add(garden,...floors,...facade,roof);
   const textures={stone:surfaceTexture('stone'),wood:surfaceTexture('wood'),fabric:surfaceTexture('fabric')};
+  const relief=Object.fromEntries(Object.entries(textures).map(([kind,texture])=>{
+    const bump=texture.clone();bump.colorSpace=T.NoColorSpace;bump.needsUpdate=true;
+    return [kind,bump];
+  }));
   const materials=new Map(),geometry=new Map(),animated=[],hotspots=[],shell=[],slices=[];
   let parent=garden;
   const mat=(color,kind='plain',glow=0)=>{
     const k=color+kind+glow;
     if(!materials.has(k)){
-      const m=new T.MeshStandardMaterial({color,map:textures[kind]??null,roughness:kind==='metal'?.35:kind==='water'?.19:kind==='wood'?.66:.84,metalness:kind==='metal'?.52:kind==='water'?.25:0,emissive:glow?color:'#000000',emissiveIntensity:glow});
+      const m=new T.MeshStandardMaterial({
+        color,map:textures[kind]??null,bumpMap:relief[kind]??null,
+        bumpScale:kind==='stone'?.026:kind==='wood'?.018:.012,
+        roughness:kind==='metal'?.35:kind==='water'?.19:kind==='wood'?.58:kind==='fabric'?.94:.79,
+        metalness:kind==='metal'?.52:kind==='water'?.25:0,emissive:glow?color:'#000000',emissiveIntensity:glow
+      });
       if(kind==='glass'){m.transparent=true;m.opacity=.23;m.depthWrite=false;m.roughness=.18;m.side=T.DoubleSide;}
       materials.set(k,m);
     }
@@ -425,6 +434,6 @@ export function makeVilla(scene,styles){
     }
   }
   return {root,floors,facade,roof,garden,animated,hotspots,shell,slices,
-    dispose(){scene.remove(root);geometry.forEach(g=>g.dispose());batches.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());Object.values(textures).forEach(t=>t.dispose());}
+    dispose(){scene.remove(root);geometry.forEach(g=>g.dispose());batches.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());Object.values(textures).forEach(t=>t.dispose());Object.values(relief).forEach(t=>t.dispose());}
   };
 }
