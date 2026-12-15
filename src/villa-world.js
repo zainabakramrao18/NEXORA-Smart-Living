@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {spaces, floorY, normalizeStyle} from './villa-design.js';
 
 const palette={stone:'#d5c6b0',wall:'#e8ddcb',wood:'#72503c',bronze:'#584538',black:'#292923',linen:'#e6dac8',glass:'#a4c6cb',leaf:'#66704a',water:'#397a84'};
@@ -392,7 +393,38 @@ export function makeVilla(scene,styles){
   for(const [label,id,x,y,z] of [['Toggle garden lights','garden-light',5.35,.52,7.64],['Toggle irrigation','irrigation',8.96,.87,10.7],['Toggle security camera','camera',8.45,2.36,5.5]])tag(label,'device',id,x,y,z);
   parent=floors[2];tag('Toggle solar array','device','solar',-3.13,7.15,-3.1);
   for(const [name,{x,z,level}] of Object.entries(spaces)){parent=level<0?garden:floors[level];tag(name,'room',name,x,floorY(level)+.4,z);}
+  // Batch opaque scenery per floor and material. Interactive meshes keep their
+  // own transforms so presets and cutaway controls can update them independently.
+  root.updateMatrixWorld(true);
+  const independent=new Set([...shell,...slices,...animated.map(a=>a.obj).filter(Boolean)]);
+  const batches=[];
+  for(const area of [garden,...floors,...facade,roof]){
+    const inverse=area.matrixWorld.clone().invert();
+    const groups=new Map();
+    area.traverse(object=>{
+      if(!object.isMesh||object.material.transparent)return;
+      for(let ancestor=object;ancestor!==area;ancestor=ancestor.parent)if(independent.has(ancestor))return;
+      const key=object.material.uuid+':'+Number(object.castShadow)+':'+Number(object.receiveShadow);
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(object);
+    });
+    for(const meshes of groups.values()){
+      if(meshes.length<3)continue;
+      const transfers=meshes.map(object=>{
+        const source=object.geometry.index?object.geometry.toNonIndexed():object.geometry.clone();
+        source.applyMatrix4(inverse.clone().multiply(object.matrixWorld));
+        return source;
+      });
+      const merged=mergeGeometries(transfers,false);
+      for(const transfer of transfers)transfer.dispose();
+      if(!merged)continue;
+      const exemplar=meshes[0],batch=new T.Mesh(merged,exemplar.material);
+      batch.castShadow=exemplar.castShadow;batch.receiveShadow=exemplar.receiveShadow;
+      for(const object of meshes)object.removeFromParent();
+      area.add(batch);batches.push(merged);
+    }
+  }
   return {root,floors,facade,roof,garden,animated,hotspots,shell,slices,
-    dispose(){scene.remove(root);geometry.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());Object.values(textures).forEach(t=>t.dispose());}
+    dispose(){scene.remove(root);geometry.forEach(g=>g.dispose());batches.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());Object.values(textures).forEach(t=>t.dispose());}
   };
 }

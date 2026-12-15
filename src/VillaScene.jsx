@@ -53,7 +53,7 @@ function showModel(model,{view,level,room,roofOff},delta,instant){
     wall.position.y=mini?wall.userData.center*.54:wall.userData.center;
   }
 }
-function animateVilla(model, devices, night, time, dt, instant){
+function animateVilla(model, devices, night, time, dt, instant,animateGarden){
   const byId=new Map(devices.map(device=>[device.id,device]));
   const ease=instant?1:1-Math.exp(-dt*5.6);
   let active=false;
@@ -79,7 +79,7 @@ function animateVilla(model, devices, night, time, dt, instant){
       a.obj.rotation.y=T.MathUtils.lerp(a.obj.rotation.y,target,ease);
     }else if(a.type==='fan'||a.type==='drum'){
       if(on&&!instant){if(a.type==='fan')a.obj.rotation.y+=dt*d.level*1.8;else a.obj.rotation.z+=dt*5;active=true;}
-    }else if(a.type==='water'&&a.obj.userData.shader&&!instant){
+    }else if(a.type==='water'&&a.obj.userData.shader&&!instant&&animateGarden){
       a.obj.userData.shader.uniforms.waveTime.value=time*.001;active=true;
     }else if(a.type==='bath'){
       a.obj.material.color.set(on?'#7ab6b9':'#9bacab');
@@ -88,7 +88,7 @@ function animateVilla(model, devices, night, time, dt, instant){
     }else if(a.type==='spray'){
       a.obj.visible=on;
       if(on&&!instant){a.obj.scale.y=.27+.13*Math.sin(time*.013+a.obj.position.x);active=true;}
-    }else if(a.type==='plant'&&!instant){
+    }else if(a.type==='plant'&&!instant&&animateGarden){
       a.obj.rotation.z=.013*Math.sin(time*.0016+a.phase);active=true;
     }
   }
@@ -227,7 +227,7 @@ export function HouseScene({night=false,room='',styles=empty,devices=[],onRoom,o
       }
       const house=runtime.model;
       let moving=false;
-      if(house){showModel(house,{view,level,room,roofOff},dt,instant);moving=animateVilla(house,devices,night,now,dt,instant);}
+      if(house){showModel(house,{view,level,room,roofOff},dt,instant);moving=animateVilla(house,devices,night,now,dt,instant,view!=='Walkthrough'||room==='Outdoor area'||room==='Balcony');}
       let changed=false;
       if(view==='Walkthrough')camera.lookAt(controls.target);else changed=controls.update();
       if(house){house.root.updateMatrixWorld(true);displayHotspots(house,camera,nodes.current,view,room,hot);}
